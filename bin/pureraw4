@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Starts DxO PureRAW 4.
+#   pureraw4 [photo ...]   start, optionally with photos to open
+#   pureraw4 --safe        start with DxO's own AI engine, even on an NVIDIA card
+#   pureraw4 --debug       start with detailed logs switched on (slower)
+#   pureraw4 --report      collect the logs into one file on the Desktop
+#   pureraw4 --stop        force PureRAW to close
+set -u
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+# shellcheck source=bin/common.sh
+source "$HERE/common.sh"
+
+tell() {   # show a message on screen, whether or not there is a terminal
+    printf '%s\n' "$*" >&2
+    if [ ! -t 2 ] && command -v zenity >/dev/null; then
+        zenity --info --width=420 --no-markup --title='DxO PureRAW 4' --text="$*" 2>/dev/null
+    fi
+}
+
+report() {
+    local info="$PR_LOGS/system.txt" desk out dxo_parent
+    desk="$(xdg-user-dir DESKTOP 2>/dev/null)"; [ -d "$desk" ] || desk="$HOME"
+    out="$desk/pureraw4-report.tar.gz"
+    pr_detect_gpu; pr_choose_ai; pr_find_dir
+    {
+        date; grep -E '^(PRETTY_NAME|UBUNTU_CODENAME)=' /etc/os-release; uname -r
+        echo "Card: $GPU_NAME | $GPU_VENDOR | $GPU_DRIVER"; echo "AI engine: $PR_AI"
+        echo "Session: ${XDG_SESSION_TYPE:-?} ${XDG_CURRENT_DESKTOP:-?}"; free -h
+        "$WINE" --version
+        echo; echo "--- vulkaninfo"; vulkaninfo --summary 2>&1
+        echo; echo "--- PureRAW folder"; ls -la "$PR_DIR" 2>&1
+    } > "$info" 2>&1
+    # Our logs, plus DxO's own. The licence file is stored elsewhere and is not included.
+    dxo_parent="$WINEPREFIX/drive_c/users/$(id -un)/AppData/Local/DxO_Labs/DxO PureRAW 4"
+    if [ -d "$dxo_parent/Logs" ]; then
+        tar czf "$out" -C "$PR_CACHE" logs -C "$dxo_parent" Logs
+    else
+        tar czf "$out" -C "$PR_CACHE" logs
+    fi
+    tell "Report saved as: $out"
+}
+
+DEBUG=0
+case "${1:-}" in
+    --report) report; exit ;;
+    --stop)   "$WINESERVER" -k; exit 0 ;;
+    --safe)   export PURERAW_AI=directml; shift ;;
+    --debug)  DEBUG=1; shift ;;
+    --help|-h) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 0 ;;
+esac
+
+pr_find_dir
+if [ ! -f "$PR_DIR/$PR_EXE" ]; then
+    tell "PureRAW 4 is not installed yet. Please run install.sh first."
+    exit 1
+fi
+
+# Photos opened from the file manager arrive as Linux paths (/home/me/a.nef). Turn them
+# into the Windows form PureRAW expects (Z:\home\me\a.nef).
+FILES=()
+convert_files() {
+    [ $# -gt 0 ] || return 0
+    local f paths=()
+    for f in "$@"; do paths+=("$(readlink -f -- "$f")"); done
+    mapfile -t FILES < <("$WINE" winepath -w "${paths[@]}" 2>/dev/null | tr -d '\r')
+}
+
+pr_detect_gpu
+pr_use_gpu
+
+# Take a lock. If another copy of this script holds it, PureRAW is already open: just
+# hand the photos over to it and leave.
+exec 9>"$PR_HOME/.running"
+if ! flock -n 9; then
+    convert_files "$@"
+    cd "$PR_DIR" || exit 1
+    exec "$WINE" "$PR_EXE" ${FILES[@]+"${FILES[@]}"} 9>&-
+fi
+
+if [ "$DEBUG" = 1 ]; then
+    export WINEDEBUG=err+all,fixme-all DXVK_LOG_LEVEL=info DXVK_LOG_PATH="$PR_LOGS" VKD3D_DEBUG=warn
+fi
+
+pr_choose_ai
+INFERD_PID=''
+SOCK="${XDG_RUNTIME_DIR:-/tmp}/pureraw4-ai-$$.sock"
+start_ai() {
+    [ "$PR_AI" = cuda ] || return 0
+    # "exec" in the brackets makes $! the helper itself, so it can be stopped later.
+    ( exec 9>&-; LD_LIBRARY_PATH="$PR_CUDA/lib" exec "$PR_HOME/shims/dxo-inferd" \
+        serve --socket "$SOCK" --backend "${PURERAW_CUDA_BACKEND:-cuda}" ) > "$PR_LOGS/dxo-inferd.log" 2>&1 &
+    INFERD_PID=$!
+    local _
+    for _ in $(seq 300); do                     # wait up to 15 seconds for it to be ready
+        [ -S "$SOCK" ] && break
+        kill -0 "$INFERD_PID" 2>/dev/null || break
+        sleep 0.05
+    done
+    if [ -S "$SOCK" ]; then
+        export DXO_INFERD_SOCKET="$SOCK" DXO_WINML_BRIDGE_LOG="$PR_LOGS/winml-bridge.log"
+    else
+        kill "$INFERD_PID" 2>/dev/null; INFERD_PID=''
+        PR_AI=directml
+        echo "NVIDIA AI engine did not start; using DirectML. See $PR_LOGS/dxo-inferd.log" >&2
+    fi
+}
+cleanup() { if [ -n "$INFERD_PID" ]; then kill "$INFERD_PID" 2>/dev/null; fi; }
+trap cleanup EXIT
+
+start_ai
+pr_install_shims
+echo "$(date): card='$GPU_NAME' ($GPU_VENDOR) ai=$PR_AI" > "$PR_LOGS/launcher.log"
+
+# 9>&- everywhere: do not let Wine inherit the lock, or it would never be released.
+pr_sync_dpi 9>&-
+convert_files "$@" 9>&-
+cd "$PR_DIR" || exit 1
+"$WINE" "$PR_EXE" ${FILES[@]+"${FILES[@]}"} >> "$PR_LOGS/launcher.log" 2>&1 9>&-
+status=$?
+
+# The first process may hand over to another one, so wait until none is left.
+while pr_running; do sleep 1; done
+pr_remove_autostart 9>&-
+timeout 10 "$WINESERVER" -w || "$WINESERVER" -k     # end leftover background helpers
+exit "$status"
