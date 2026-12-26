@@ -282,7 +282,7 @@ StartupWMClass=purerawv4.exe
 Actions=safe;stop;report;
 
 [Desktop Action safe]
-Name=Start in safe mode (DxO's own AI engine)
+Name=Start in safe mode
 Exec="$PR_HOME/bin/pureraw4" --safe
 
 [Desktop Action stop]

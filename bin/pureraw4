@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts DxO PureRAW 4.
 #   pureraw4 [photo ...]   start, optionally with photos to open
-#   pureraw4 --safe        start with DxO's own AI engine, even on an NVIDIA card
+#   pureraw4 --safe        start with DxO's own AI engine and the interface drawn in software
 #   pureraw4 --debug       start with detailed logs switched on (slower)
 #   pureraw4 --report      collect the logs into one file on the Desktop
 #   pureraw4 --stop        force PureRAW to close
@@ -44,7 +44,7 @@ DEBUG=0
 case "${1:-}" in
     --report) report; exit ;;
     --stop)   "$WINESERVER" -k; exit 0 ;;
-    --safe)   export PURERAW_AI=directml; shift ;;
+    --safe)   export PURERAW_AI=directml QT_OPENGL=software; shift ;;
     --debug)  DEBUG=1; shift ;;
     --help|-h) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 0 ;;
 esac

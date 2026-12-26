@@ -3,8 +3,14 @@
 Runs the Windows version of DxO PureRAW 4 on Linux Mint 22 or 27. You need your own copy of
 DxO's installer and your own licence.
 
-> **Not yet proven:** the setup has been tested with a stand-in program, not with the real
-> PureRAW 4. The first real run is the real test. Keep your original photos backed up.
+> **Early version:** on Mint 22.2 with an NVIDIA RTX 4070 Ti SUPER, installation, the CUDA test
+> and PureRAW's engine start-up have worked. Processing a photo is not confirmed yet. Keep your
+> original photos backed up.
+
+## Updating from an earlier version
+
+Close PureRAW, extract the new version and run its `install.sh`. It keeps PureRAW and your
+licence, and does not download everything again.
 
 ## Install
 
@@ -33,7 +39,8 @@ With two cards it uses the separate one. If you change the card, run `install.sh
 
 Right-click **DxO PureRAW 4** in the menu:
 
-- **Start in safe mode** uses DxO's own AI engine. Try this if processing fails on NVIDIA.
+- **Start in safe mode** uses DxO's own AI engine and draws the interface in software. Try this
+  if processing fails on NVIDIA, or if windows look wrong or the program closes by itself.
 - **Force PureRAW to close** if it freezes.
 - **Create a problem report** puts `pureraw4-report.tar.gz` on the Desktop. It holds logs,
   which can include photo file names.
@@ -54,6 +61,11 @@ For more detail in the report, first run this in a terminal and repeat the probl
 - **Remove it:** deactivate the licence in PureRAW, then run `uninstall.sh` in a terminal. It
   moves everything to the Trash.
 - PureRAW's start-with-Windows option is switched off, as it would start a hidden second copy.
+
+## Changes
+
+- **v0.2:** fixed PureRAW closing when its welcome window opens.
+- **v0.1:** first version.
 
 ## For the curious
 

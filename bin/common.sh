@@ -34,6 +34,10 @@ export VKD3D_SHADER_CACHE_PATH="$PR_CACHE/vkd3d" DXVK_STATE_CACHE_PATH="$PR_CACH
 export DXVK_CONFIG="d3d9.deferSurfaceCreation = True"
 # DxO's built-in web pages (the "DxO Hub") stay blank under Wine without these.
 export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox --disable-gpu"
+# PureRAW's welcome window is see-through. DXVK cannot draw see-through Direct3D windows and
+# PureRAW crashes, so have Qt (its interface toolkit) draw with OpenGL instead. This affects
+# the interface only; photo processing still uses Direct3D 12 or CUDA.
+export QSG_RHI_BACKEND="${QSG_RHI_BACKEND:-opengl}"
 
 # Folder PureRAW was installed to. Normally the default; otherwise search for it.
 pr_find_dir() {
