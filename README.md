@@ -3,9 +3,11 @@
 Runs the Windows version of DxO PureRAW 4 on Linux Mint 22 or 27. You need your own copy of
 DxO's installer and your own licence.
 
-> **Early version:** on Mint 22.2 with an NVIDIA RTX 4070 Ti SUPER, installation, the CUDA test
-> and PureRAW's engine start-up have worked. Processing a photo is not confirmed yet. Keep your
-> original photos backed up.
+> **Early version:** on Mint 22.2 with an NVIDIA RTX 4070 Ti SUPER, PureRAW installs, starts and
+> loads its DeepPRIME network into CUDA. Finished photos have not been compared with Windows yet,
+> and AMD and Intel cards are untried. Check your results and keep your originals backed up.
+
+Curious how it works? See [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 
 ## Updating from an earlier version
 
@@ -43,7 +45,8 @@ Right-click **DxO PureRAW 4** in the menu:
   if processing fails on NVIDIA, or if windows look wrong or the program closes by itself.
 - **Force PureRAW to close** if it freezes.
 - **Create a problem report** puts `pureraw4-report.tar.gz` on the Desktop. It holds logs,
-  which can include photo file names.
+  which can include your user name, PC details and photo file names. Send it privately; do not
+  post it in a public GitHub issue.
 
 If a photo still fails in safe mode, choose *CPU only* in PureRAW's own preferences. It is
 slow, but it shows whether the graphics card is the problem.
