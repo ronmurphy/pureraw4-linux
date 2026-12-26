@@ -3,9 +3,9 @@
 Runs the Windows version of DxO PureRAW 4 on Linux Mint 22 or 27. You need your own copy of
 DxO's installer and your own licence.
 
-> **Early version:** on Mint 22.2 with an NVIDIA RTX 4070 Ti SUPER, PureRAW installs, starts and
-> loads its DeepPRIME network into CUDA. Finished photos have not been compared with Windows yet,
-> and AMD and Intel cards are untried. Check your results and keep your originals backed up.
+> **Early version:** confirmed on Mint 22.2 with an NVIDIA RTX 4070 Ti SUPER. PureRAW installs and
+> starts, and DeepPRIME and DeepPRIME XD2 photos come out free of artifacts. AMD and Intel cards
+> are untried. Check your results and keep your originals backed up.
 
 Curious how it works? See [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 

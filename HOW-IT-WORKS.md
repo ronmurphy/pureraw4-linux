@@ -37,7 +37,8 @@ On Linux Mint 22.2 with an NVIDIA RTX 4070 Ti SUPER:
 | Installation and start-up | Works |
 | CUDA test against the processor | Passed |
 | PureRAW's own neural network loads into CUDA | Yes, seen in the log |
-| Finished photos compared with Windows | Not yet |
+| DeepPRIME and DeepPRIME XD2 photos | Free of artifacts, checked by eye |
+| Side-by-side comparison with Windows | Not yet |
 | AMD and Intel cards | Not yet tried with PureRAW |
 
 To check yours, process a photo with DeepPRIME, then run:
